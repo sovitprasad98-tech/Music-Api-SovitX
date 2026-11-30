@@ -22,7 +22,7 @@ class YouTubeService:
             results.append({
                 "id": vid,
                 "title": video.get("title"),
-                "channel": video.get("uploader"),
+                "channel": video.get("uploader") or video.get("channel"),
                 "duration": video.get("duration"),
                 "thumbnail": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if vid else None,
                 "url": f"https://youtube.com/watch?v={vid}" if vid else None,
