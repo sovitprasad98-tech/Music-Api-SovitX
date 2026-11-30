@@ -1,4 +1,5 @@
 import asyncio
+import time
 
 from yt_dlp import YoutubeDL
 
@@ -6,6 +7,11 @@ from .yt_dlp_options import base_options
 
 
 class StreamExtractor:
+    CACHE_TTL = 20 * 60  # seconds
+
+    def __init__(self):
+        self._cache = {}
+
     def _extract(self, video_id: str):
         url = f"https://www.youtube.com/watch?v={video_id}"
         opts = base_options(format="bestaudio/best")
@@ -13,7 +19,15 @@ class StreamExtractor:
             return ydl.extract_info(url, download=False)
 
     async def get_info(self, video_id: str):
-        return await asyncio.to_thread(self._extract, video_id)
+        now = time.time()
+        hit = self._cache.get(video_id)
+        if hit and now - hit[0] < self.CACHE_TTL:
+            return hit[1]
+        info = await asyncio.to_thread(self._extract, video_id)
+        if len(self._cache) > 50:
+            self._cache.clear()
+        self._cache[video_id] = (now, info)
+        return info
 
     async def get_stream(self, video_id: str):
         info = await self.get_info(video_id)
